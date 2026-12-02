@@ -17,6 +17,15 @@ class RedirectWpAdminStatusTest extends TestCase
         $this->assertSame(302, $result);
     }
 
+    public function testReturns302ForAdminIndexPhpRedirectWithQueryString(): void
+    {
+        $location = admin_url('index.php') . '?foo=bar';
+
+        $result = redirectWpAdminStatus(301, $location);
+
+        $this->assertSame(302, $result);
+    }
+
     public function testPreservesOriginalStatusForOtherLocations(): void
     {
         $location = admin_url('plugins.php');

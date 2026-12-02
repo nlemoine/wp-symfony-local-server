@@ -40,7 +40,9 @@ class RedirectWpAdminTest extends TestCase
 
         $result = redirectWpAdmin($originalRedirect, site_url($path));
 
-        $this->assertSame($redirects ? admin_url('index.php') : $originalRedirect, $result);
+        $query = parse_url($path, PHP_URL_QUERY);
+        $expected = admin_url('index.php') . (is_string($query) ? '?' . $query : '');
+        $this->assertSame($redirects ? $expected : $originalRedirect, $result);
     }
 
     public function testDoesNotRedirectOtherAdminPages(): void

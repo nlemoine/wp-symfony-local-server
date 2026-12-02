@@ -263,7 +263,9 @@ function redirectWpAdmin($redirect_url, $requested_url)
     $adminUrlPath = preg_replace('#/index\.php\z#', '/', (string) parse_url(admin_url(), PHP_URL_PATH));
     $requestedUrlPath = preg_replace('#/index\.php\z#', '/', (string) parse_url($requested_url, PHP_URL_PATH));
     if ($requestedUrlPath === $adminUrlPath) {
-        return admin_url('index.php');
+        $query = parse_url($requested_url, PHP_URL_QUERY);
+
+        return admin_url('index.php') . (is_string($query) && $query !== '' ? '?' . $query : '');
     }
 
     return $redirect_url;
@@ -282,7 +284,8 @@ function redirectWpAdminStatus($status, $location): int
         return $status;
     }
 
-    return admin_url('index.php') === $location ? 302 : $status;
+    // redirectWpAdmin() keeps the query string of the requested URL
+    return explode('?', $location, 2)[0] === admin_url('index.php') ? 302 : $status;
 }
 
 /**
