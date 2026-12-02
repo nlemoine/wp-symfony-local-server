@@ -260,8 +260,8 @@ function redirectWpAdmin($redirect_url, $requested_url)
     }
 
     // Compare without index.php: rewriteAdminUrl() appends it to admin_url() itself
-    $adminUrlPath = preg_replace('#index\.php$#', '', (string) parse_url(admin_url(), PHP_URL_PATH));
-    $requestedUrlPath = preg_replace('#index\.php$#', '', (string) parse_url($requested_url, PHP_URL_PATH));
+    $adminUrlPath = preg_replace('#/index\.php\z#', '/', (string) parse_url(admin_url(), PHP_URL_PATH));
+    $requestedUrlPath = preg_replace('#/index\.php\z#', '/', (string) parse_url($requested_url, PHP_URL_PATH));
     if ($requestedUrlPath === $adminUrlPath) {
         return admin_url('index.php');
     }
