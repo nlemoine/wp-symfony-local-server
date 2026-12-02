@@ -22,6 +22,8 @@ jobs:
       cs-tool: ecs
       composer-normalize: true
       rector: 'false'
+      # Lowest Mantle releases pull mantle-framework/testing 1.0.0, which breaks the suite
+      test-lowest: false
       extra-stan-args: --memory-limit=512M
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
