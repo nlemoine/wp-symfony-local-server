@@ -29,6 +29,18 @@ class RedirectWpAdminTest extends TestCase
         $this->assertSame(admin_url('index.php'), $result);
     }
 
+    public function testRedirectsWpAdminWhenAdminUrlAlreadyEndsWithIndexPhp(): void
+    {
+        remove_filter('admin_url', 'n5s\WpSymfonyLocalServer\rewriteAdminUrl', PHP_INT_MAX);
+        $requestedUrl = admin_url();
+        // As registered on Symfony Local Server: admin_url() now ends with index.php
+        add_filter('admin_url', 'n5s\WpSymfonyLocalServer\rewriteAdminUrl', PHP_INT_MAX, 4);
+
+        $result = redirectWpAdmin(false, $requestedUrl);
+
+        $this->assertSame(admin_url('index.php'), $result);
+    }
+
     public function testDoesNotRedirectOtherAdminPages(): void
     {
         $requestedUrl = admin_url('plugins.php');

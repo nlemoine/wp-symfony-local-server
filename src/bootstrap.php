@@ -259,12 +259,9 @@ function redirectWpAdmin($redirect_url, $requested_url)
         return $redirect_url;
     }
 
-    $adminUrlPath = parse_url(admin_url(), PHP_URL_PATH);
-    $requestedUrlPath = parse_url($requested_url, PHP_URL_PATH);
-    $requestUrlBasename = pathinfo((string) $requestedUrlPath, PATHINFO_BASENAME);
-    if ($requestUrlBasename === 'index.php' && is_string($requestedUrlPath)) {
-        $requestedUrlPath = rtrim($requestedUrlPath, $requestUrlBasename);
-    }
+    // Compare without index.php: rewriteAdminUrl() appends it to admin_url() itself
+    $adminUrlPath = preg_replace('#index\.php$#', '', (string) parse_url(admin_url(), PHP_URL_PATH));
+    $requestedUrlPath = preg_replace('#index\.php$#', '', (string) parse_url($requested_url, PHP_URL_PATH));
     if ($requestedUrlPath === $adminUrlPath) {
         return admin_url('index.php');
     }
