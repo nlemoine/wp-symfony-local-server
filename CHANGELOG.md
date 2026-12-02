@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.1.0](https://github.com/nlemoine/wp-symfony-local-server/compare/v2.0.2...v2.1.0) (2026-12-02)
+
+
+### Features
+
+* add router for subdirectory multisite ([#11](https://github.com/nlemoine/wp-symfony-local-server/issues/11)) ([bead245](https://github.com/nlemoine/wp-symfony-local-server/commit/bead245548e46f53ef7427cbefbe93e1daa69fb8))
+
+
+### Bug Fixes
+
+* redirect /wp-admin/ to index.php again ([#12](https://github.com/nlemoine/wp-symfony-local-server/issues/12)) ([4f58581](https://github.com/nlemoine/wp-symfony-local-server/commit/4f5858184c8f3eeeb92bf08cf950ab4d35f4d54a))
+
+
+### Miscellaneous Chores
+
+* add GitHub Sponsors to composer funding ([c4598ae](https://github.com/nlemoine/wp-symfony-local-server/commit/c4598ae7b8677df5a5d72d5c95c0ac8b1ddd1e4c))
+* normalize composer.json ([b6d1947](https://github.com/nlemoine/wp-symfony-local-server/commit/b6d194710316fb372b0177798be987e97dde27a3))
+
 ## [2.0.2](https://github.com/nlemoine/wp-symfony-local-server/compare/v2.0.1...v2.0.2) (2026-09-08)
 
 
