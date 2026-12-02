@@ -1,5 +1,11 @@
 # WP Symfony Local Server
 
+[![Latest Version](https://img.shields.io/github/release/nlemoine/wp-symfony-local-server.svg?style=flat-square)](https://github.com/nlemoine/wp-symfony-local-server/releases)
+[![Software License](https://img.shields.io/packagist/l/n5s/wp-symfony-local-server.svg?style=flat-square)](https://packagist.org/packages/n5s/wp-symfony-local-server)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/nlemoine/wp-symfony-local-server/qa.yml?style=flat-square&branch=main)](https://github.com/nlemoine/wp-symfony-local-server/actions/workflows/qa.yml?query=branch%3Amain++)
+[![Code Coverage](https://img.shields.io/codecov/c/github/nlemoine/wp-symfony-local-server/main?style=flat-square)](https://app.codecov.io/gh/nlemoine/wp-symfony-local-server/)
+[![Total Downloads](https://img.shields.io/packagist/dt/n5s/wp-symfony-local-server.svg?style=flat-square)](https://packagist.org/packages/n5s/wp-symfony-local-server/stats)
+
 Fixes WordPress compatibility issues when running on [Symfony Local Server](https://symfony.com/doc/current/setup/symfony_server.html) with local domains (`.wip`).
 
 ## Installation
