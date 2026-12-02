@@ -50,7 +50,8 @@ if (! function_exists(__NAMESPACE__ . '\\resolve')) {
         $query = isset($parts[1]) ? '?' . $parts[1] : '';
         $path = rawurldecode($rawPath);
 
-        if (! str_starts_with($path, '/') || str_contains($path, "\0") || preg_match('#(^|/)\.\.(/|$)#', $path) === 1) {
+        // A backslash is a path separator on Windows: refuse it rather than let it sneak past the .. check
+        if (! str_starts_with($path, '/') || str_contains($path, "\0") || str_contains($path, '\\') || preg_match('#(^|/)\.\.(/|$)#', $path) === 1) {
             return null;
         }
 
@@ -61,7 +62,7 @@ if (! function_exists(__NAMESPACE__ . '\\resolve')) {
 
         // -d: the directory index, which Symfony Local Server does not serve
         if (($script = directoryIndex($documentRoot, $path)) !== null) {
-            return ['script', $script];
+            return directoryAction($rawPath, $query, $script);
         }
 
         // ^([_0-9a-zA-Z-]+/)?(wp-(content|admin|includes).*) and ^([_0-9a-zA-Z-]+/)?(.*\.php)$
@@ -73,7 +74,7 @@ if (! function_exists(__NAMESPACE__ . '\\resolve')) {
         foreach (array_unique([coreDir($documentRoot) . '/' . $matches[1], '/' . $matches[1]]) as $rawTarget) {
             $target = rawurldecode($rawTarget);
             if (($script = directoryIndex($documentRoot, $target)) !== null) {
-                return ['script', $script];
+                return directoryAction($rawPath, $query, $script);
             }
             if (! is_file($documentRoot . $target)) {
                 continue;
@@ -87,6 +88,16 @@ if (! function_exists(__NAMESPACE__ . '\\resolve')) {
         }
 
         return null;
+    }
+
+    /**
+     * Run a directory index, after adding the trailing slash relative URLs need (as mod_dir does).
+     *
+     * @return array{'redirect'|'script', string}
+     */
+    function directoryAction(string $rawPath, string $query, string $script): array
+    {
+        return str_ends_with($rawPath, '/') ? ['script', $script] : ['redirect', $rawPath . '/' . $query];
     }
 
     /**
@@ -104,6 +115,8 @@ if (! function_exists(__NAMESPACE__ . '\\resolve')) {
 
     /**
      * The WordPress core directory relative to the document root, '' when core is the document root.
+     *
+     * Looks one level down for wp-settings.php, preferring a directory named wp when there are several.
      */
     function coreDir(string $documentRoot): string
     {
@@ -111,9 +124,17 @@ if (! function_exists(__NAMESPACE__ . '\\resolve')) {
             return '';
         }
 
-        $found = glob($documentRoot . '/*/wp-settings.php');
+        $found = [];
+        foreach (scandir($documentRoot) ?: [] as $entry) {
+            if ($entry !== '.' && $entry !== '..' && is_file($documentRoot . '/' . $entry . '/wp-settings.php')) {
+                $found[] = $entry;
+            }
+        }
+        if ($found === []) {
+            return '';
+        }
 
-        return $found === false || $found === [] ? '' : '/' . basename(dirname($found[0]));
+        return '/' . (in_array('wp', $found, true) ? 'wp' : $found[0]);
     }
 
     /**
@@ -133,32 +154,23 @@ if (! function_exists(__NAMESPACE__ . '\\resolve')) {
     }
 
     /**
-     * Route the current request: send a redirect and exit, or prepare $_SERVER for another script.
+     * Resolve the current request, on Symfony Local Server only.
      *
-     * @return bool Whether $_SERVER['SCRIPT_FILENAME'] now points at the script to run.
+     * Detection matches isSymfonyLocalServer() in src/bootstrap.php, which cannot be loaded this early.
+     *
+     * @param array<mixed> $server The $_SERVER array.
+     * @return array{'redirect'|'script', string}|null
      */
-    function route(): bool
+    function route(array $server): ?array
     {
-        $software = $_SERVER['SERVER_SOFTWARE'] ?? null;
-        $requestUri = $_SERVER['REQUEST_URI'] ?? null;
-        $documentRoot = $_SERVER['DOCUMENT_ROOT'] ?? null;
+        $software = $server['SERVER_SOFTWARE'] ?? null;
+        $requestUri = $server['REQUEST_URI'] ?? null;
+        $documentRoot = $server['DOCUMENT_ROOT'] ?? null;
         if (! is_string($software) || ! str_starts_with($software, 'symfony-cli/') || ! is_string($requestUri) || ! is_string($documentRoot)) {
-            return false;
+            return null;
         }
 
-        $action = resolve($requestUri, $documentRoot);
-        if ($action === null) {
-            return false;
-        }
-
-        [$type, $target] = $action;
-        if ($type === 'redirect') {
-            header('Location: ' . $target, true, 302);
-            exit;
-        }
-        prepare($target, $documentRoot);
-
-        return true;
+        return resolve($requestUri, $documentRoot);
     }
 }
 
@@ -166,10 +178,18 @@ if (! function_exists(__NAMESPACE__ . '\\resolve')) {
 if (! in_array(\PHP_SAPI, ['cli', 'phpdbg', 'embed'], true) && ! defined('N5S_WP_SYMFONY_LOCAL_SERVER_ROUTER')) {
     define('N5S_WP_SYMFONY_LOCAL_SERVER_ROUTER', true);
 
-    if (\n5s\WpSymfonyLocalServer\Router\route()) {
+    $n5sRouterAction = \n5s\WpSymfonyLocalServer\Router\route($_SERVER);
+    if ($n5sRouterAction !== null && $n5sRouterAction[0] === 'redirect') {
+        header('Location: ' . $n5sRouterAction[1], true, 302);
+        exit;
+    }
+    if ($n5sRouterAction !== null && is_string($_SERVER['DOCUMENT_ROOT'])) {
+        \n5s\WpSymfonyLocalServer\Router\prepare($n5sRouterAction[1], $_SERVER['DOCUMENT_ROOT']);
+        unset($n5sRouterAction);
         require $_SERVER['SCRIPT_FILENAME'];
         exit;
     }
+    unset($n5sRouterAction);
 
     // Used as the passthru: hand the request over to the front controller
     if (get_included_files()[0] === __FILE__ && is_string($_SERVER['DOCUMENT_ROOT'] ?? null)) {

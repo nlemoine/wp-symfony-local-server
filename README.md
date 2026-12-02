@@ -32,7 +32,7 @@ http:
 
 The router only handles requests that don't match an existing file, and hands every other request to `index.php`. WordPress can be at the document root or in its own directory (WP Starter, Bedrock): the router finds it.
 
-If you can't change the server configuration, require it at the top of the document root `index.php` instead:
+If you can't change the server configuration, require it at the top of the document root `index.php` instead (adjust the path to where `vendor/` is):
 
 ```php
 if (is_file(__DIR__ . '/../vendor/n5s/wp-symfony-local-server/router.php')) {
