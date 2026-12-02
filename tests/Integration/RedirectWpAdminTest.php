@@ -4,41 +4,43 @@ declare(strict_types=1);
 
 namespace n5s\WpSymfonyLocalServer\Tests\Integration;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function n5s\WpSymfonyLocalServer\redirectWpAdmin;
 
 class RedirectWpAdminTest extends TestCase
 {
-    public function testRedirectsWpAdminToIndexPhp(): void
+    /**
+     * @return iterable<string, array{string, bool, bool}>
+     */
+    public static function adminPathProvider(): iterable
     {
-        // Remove filter to test in isolation - Hooks trait auto-restores after test
-        remove_filter('admin_url', 'n5s\WpSymfonyLocalServer\rewriteAdminUrl', PHP_INT_MAX);
+        $cases = [
+            'wp-admin/' => true,
+            'wp-admin/index.php' => true,
+            'wp-admin/?foo=bar' => true,
+            'wp-admin/plugins.php' => false,
+            'wp-admin/fooindex.php' => false,
+            'wp-admin/network/' => false,
+        ];
 
-        $requestedUrl = admin_url();
-        $result = redirectWpAdmin(false, $requestedUrl);
-
-        $this->assertSame(admin_url('index.php'), $result);
+        foreach ($cases as $path => $redirects) {
+            // On Symfony Local Server rewriteAdminUrl() makes admin_url() end with index.php
+            yield $path . ' with rewriteAdminUrl' => [$path, true, $redirects];
+            yield $path . ' without rewriteAdminUrl' => [$path, false, $redirects];
+        }
     }
 
-    public function testRedirectsWpAdminIndexPhpToIndexPhp(): void
+    #[DataProvider('adminPathProvider')]
+    public function testRedirectsWpAdminToIndexPhp(string $path, bool $rewriteAdminUrl, bool $redirects): void
     {
-        remove_filter('admin_url', 'n5s\WpSymfonyLocalServer\rewriteAdminUrl', PHP_INT_MAX);
+        if ($rewriteAdminUrl) {
+            add_filter('admin_url', 'n5s\WpSymfonyLocalServer\rewriteAdminUrl', PHP_INT_MAX, 4);
+        }
+        $originalRedirect = home_url('/');
 
-        $requestedUrl = admin_url('index.php');
-        $result = redirectWpAdmin(false, $requestedUrl);
+        $result = redirectWpAdmin($originalRedirect, site_url($path));
 
-        $this->assertSame(admin_url('index.php'), $result);
-    }
-
-    public function testRedirectsWpAdminWhenAdminUrlAlreadyEndsWithIndexPhp(): void
-    {
-        remove_filter('admin_url', 'n5s\WpSymfonyLocalServer\rewriteAdminUrl', PHP_INT_MAX);
-        $requestedUrl = admin_url();
-        // As registered on Symfony Local Server: admin_url() now ends with index.php
-        add_filter('admin_url', 'n5s\WpSymfonyLocalServer\rewriteAdminUrl', PHP_INT_MAX, 4);
-
-        $result = redirectWpAdmin(false, $requestedUrl);
-
-        $this->assertSame(admin_url('index.php'), $result);
+        $this->assertSame($redirects ? admin_url('index.php') : $originalRedirect, $result);
     }
 
     public function testDoesNotRedirectOtherAdminPages(): void
