@@ -12,13 +12,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release-please:
-    name: Release Please
-    runs-on: ubuntu-latest
+  release:
+    name: Release
     permissions:
       contents: write # create release commits, tags and GitHub releases
       pull-requests: write # open and update the release PR
-    steps:
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
-        with:
-          release-type: php
+    uses: nlemoine/.github/.github/workflows/release-please.yml@e407d94a038fc2da134514860c5876f3a0c9d6f7 # main

@@ -1,0 +1,27 @@
+name: QA
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    name: QA
+    permissions:
+      contents: read # checkout in the reusable workflow
+    uses: nlemoine/.github/.github/workflows/php-qa.yml@e407d94a038fc2da134514860c5876f3a0c9d6f7 # main
+    with:
+      cs-tool: ecs
+      composer-normalize: true
+      rector: 'false'
+      extra-stan-args: --memory-limit=512M
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
